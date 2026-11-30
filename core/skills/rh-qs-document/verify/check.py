@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """rh-qs-verify live checker — deterministic code implementation of the
-rh-qs-verify skill (core/skills/rh-qs-document/verify/SKILL.md +
+rh-qs-verify skill (core/skills/rh-qs-document/verify/AGENT.md +
 references/checklist.md).
 
 Scores a Red Hat AI Quickstart README against the 32 template restrictions

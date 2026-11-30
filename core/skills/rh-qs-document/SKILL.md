@@ -305,9 +305,19 @@ form.
 
 5. **Fallback** when `check.py` cannot run (no python3, or the script
    errors): follow the verifier's agent instructions instead — read
-   `<skill-dir>/verify/SKILL.md` and score your README against its
+   `<skill-dir>/verify/AGENT.md` and score your README against its
    checklist — then apply steps 2–4 to that score.
 
 The machine check cannot verify factual grounding — before returning,
 re-read the Invariants above and confirm the README honors them; they
 outrank any score.
+
+## Pipeline checkpoint
+
+Run the checkpoint:
+
+```bash
+python3 core/flow/pipeline-checkpoint.py --skill-name rh-qs-document --qs-name {qs-name}
+```
+Print the dashboard link to the user:
+"Pipeline dashboard updated — track progress at [dashboard.md](.rhoai-qs/{qs-name}/.qs-factory/flow/dashboard.md)"

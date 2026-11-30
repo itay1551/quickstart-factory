@@ -3,7 +3,7 @@
 Source of truth: the ai-quickstart-template rules as distilled in
 `../../references/template-structure.md` (the rh-qs-document skill's
 copy — identical rules). Every restriction below is scored 0–10 (one decimal allowed)
-using the anchors in SKILL.md. Classes: REQUIRED (hard rule, weight 1.0),
+using the anchors in AGENT.md. Classes: REQUIRED (hard rule, weight 1.0),
 CONDITIONAL (REQUIRED when its applicability rule fires, weight 1.0),
 RECOMMENDED (weight 0.5), OPTIONAL (weight 0.25). Absence is N/A only
 where the template source marks the section optional: all OPTIONAL
