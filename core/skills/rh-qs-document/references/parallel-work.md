@@ -209,13 +209,17 @@ repo file.
 >    numbers with units, URLs, `$VARS`, `docs/images/` paths, and fenced
 >    commands) and account for each token against the ledger or the
 >    screenshot capture notes. Record any unmatched token as a finding.
-> 3. Verify that observed requests and installed versions are labeled as
->    a baseline, stated values retain their precision and scope, every
->    image path exists (`ls`
+> 3. Check that hardware estimates round profile totals up to whole
+>    cores and GiB and omit cluster details. Trace each software item and
+>    version constraint to a required install or runtime step. Check that
+>    stated bounds retain their precision and scope and every image path exists (`ls`
 >    it — never open the image); every TODO names exactly what to fill in;
 >    every command exists in the Makefile/script/chart that runs it; every
 >    URL appears byte-for-byte in a repo file.
-> 4. Write `<work-dir>/grounding-audit.md`, one line per checked claim:
+> 4. Review Deploy as if starting in a fresh shell on another cluster.
+>    Flag inputs used before setup, assumptions about local state, and
+>    verification details copied into instructions or expected results.
+> 5. Write `<work-dir>/grounding-audit.md`, one line per checked claim:
 >    `README line | claim | SUPPORTED|UNSUPPORTED|AMBIGUOUS | source
 >    path:line you opened | exact fix`. For UNSUPPORTED, the fix is delete,
 >    TODO, or the repo source the lead should use — never a replacement

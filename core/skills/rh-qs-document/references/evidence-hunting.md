@@ -387,45 +387,33 @@ Identify exclusions such as shared services, temporary storage, or pods
 with unspecified requests. Label the totals as a request baseline and
 keep measured usage and tested minimums separately identified.
 
+**README sizing.** Keep exact totals and cluster identifiers in the
+report or ledger. For each profile, size for the highest concurrent
+demand per resource, including dependencies. Record the conversion in
+the ledger and round up once after summing (3250m CPU → 4 cores,
+7680 MiB → 8 GiB). Give new users the estimated capacity to reserve.
+Preserve stated or tested minimums separately and exactly.
+
 **Repository sizing.** For unobserved profiles, read sizing guides,
 overlays, rendered templates, and packaged subchart defaults. Preserve
 stated aggregate floors and profile-specific requirements. Treat quotas
 as ceilings. An unset request does not establish zero resource need.
 
-**Installed versions.** Read the OpenShift server version and installed
-operator or runtime versions for the deployed profile. Use ready release
-status and workload image versions where appropriate. Label these as
-observed versions. Record client versions from the install or verification
-environment or CI, since the cluster cannot report those tools.
+**Software.** Trace the documented steps through Make targets, scripts
+and charts. For each prerequisite, identify the step that fails without
+it and who supplies it. Include tools needed for a user-run build.
+Exclude tools used only by CI, contributors or the verification team,
+and dependencies provisioned automatically by the install.
 
-**Software versions.** Sweep: Makefile version variables and comments
-(`OC_VERSION`, `*_CHART_VERSION`; a comment saying "must match CI"
-makes the CI pin the requirement) and `check-*`/`validate-*` guard
-targets whose error messages state prerequisites verbatim → CI configs
-(`setup-python|uv|node|helm` `with: version`) → `.python-version`,
-`.tool-versions`, `.nvmrc` → `requires-python` / `engines` (multi-project
-workspaces have many manifests — read them ALL; scope test-only floors
-out) → operator Subscriptions (`channel`, `startingCSV` — each names an
-operator the install depends on, with its stated version) → `Chart.yaml`
-`kubeVersion` (a floor; `appVersion` is a component version, NOT a
-requirement). Carry the strictest stated minimum per presented path —
-sweep every doc that states a floor; the strictest often sits in the
-least-visible guide. Preserve tested versions, ceilings, and ranges in
-their stated scope. An installed or tested version alone does not establish
-a lower compatibility bound.
-
-**Client tools.** Token-grep the Makefile recipes, the scripts they
-call, and CI: `grep -ohE '\b(oc|kubectl|helm|make|python3?|uv|jq|yq|podman|docker|git|terraform|node|npm)\b' Makefile scripts/ | sort | uniq -c`.
-Confirm each hit is an invocation on the presented path, not prose or a
-dev-only target; `git` counts only when invoked, not for the clone
-step. A tool with no invocation site is dropped. Two refinements the
-hit list alone gets wrong: **build-path tools count** — when the
-install path builds images or frontend bundles, the tools it invokes
-for that (container runtime, node/npm) are required, with their
-CI-pinned versions as the stated values; and **the caller decides, not
-the hit** — a token used only by a CI/service-account or contributor
-script off the customer path (e.g. a GitHub Actions setup script) is
-excluded even though the grep finds it.
+**Versions.** Record relevant live platform and operator versions in
+the evidence. Check installation guides, version guards, manifests and
+chart compatibility constraints for requirements on the user’s path.
+Preserve applicable floors, ceilings, ranges and pins exactly. Installed
+versions, successful tests and CI pins alone establish no requirement.
+Show the required tool alone when no constraint applies. For example,
+if installation calls Git and Make and only the reviewer uses jq, write
+“Install Git and Make.” Omit the review machine and its tool versions
+even as background or a footnote.
 
 **Permissions.** Decide from what the install CREATES:
 `grep -rnE 'kind: (Namespace|ClusterRole|ClusterRoleBinding|CRD|OperatorGroup|Subscription|SecurityContextConstraints|DataScienceCluster|PersistentVolume)\b' --include='*.yaml' .`
@@ -443,13 +431,18 @@ GPU product label or the repository's stated model requirement. Keep
 each observation or requirement scoped to its serving profile.
 
 **TODO phrasing** — name exactly what to verify, for example
-`CPU: TODO: CPU requests for the deployed production profile` or
-`oc CLI: TODO: version used for install verification`.
+`CPU: TODO: confirm total cores for the production profile`.
 
 ## 7. Deploy — reconstruct from the target graph
 
-Deploy is a transcript of what the repo actually runs. Build the
-**target graph**: entry target → prerequisites → recipe → called
+Write for someone starting in a fresh shell on their own machine.
+Use the live deployment to check the procedure and expected results.
+Keep its hosts, paths, namespace and observed output in the evidence.
+Explain where readers get each input, use relative paths from the
+clone, and discover generated addresses in the reader's project.
+Preserve names fixed by the repository.
+
+Build the **target graph**: entry target → prerequisites → recipe → called
 scripts/targets → what it creates, plus the inverse target that
 removes it.
 

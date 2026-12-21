@@ -119,10 +119,10 @@ is neither ("adequate resources") does not count.
 - ≤ 3: section absent, or a disclaimer instead of requirements.
 
 ### T12 — Whole-stack sizing stated up front · REQUIRED
-State the whole-stack baseline or supported minimum up front in the
-categories above. Label observed pod requests and storage as a deployment
-baseline. Values can be concrete or TODO placeholders.
-- 10: explicit whole-stack sizing (valued or TODO'd).
+Give new users the capacity to reserve for the whole profile. Check
+estimates against aggregate requests rounded up to whole cores and GiB.
+Keep cluster observations in the evidence. Preserve supported minima.
+- 10: explicit, portable whole-stack sizing (valued or TODO'd).
 - 7–8.9: sizing derivable with slight ambiguity.
 - 4–6.9: only per-component/per-chart numbers, no combined floor row.
 - 0: no floor row at all.
@@ -146,36 +146,20 @@ the README's own deploy instructions, not from its background material.
   wrongly implies a GPU is needed.
 
 ### T14 — Minimum software requirements: present, complete, evidence-gated · REQUIRED
-A "Minimum software requirements" subsection listing the required items:
-OpenShift and OpenShift AI, operators/platform dependencies, and client
-tools (`oc`, `helm`, plus any others the install invokes). Every entry
-carries either a SPECIFIC version or an explicit `TODO` placeholder —
-a bare name with neither is the failure mode (an unfilled row is
-correct output; a guessed version is not).
-Mechanical count required in the evidence: N entries version-pinned or
-TODO'd vs M bare names (neither version nor TODO), and the core items
-(OpenShift, OpenShift AI, `oc`, `helm`) present — count the list, never
-eyeball it.
-- 9–10: M = 0 and all core items listed.
-- 7–8.9: M = 1, or one core item missing.
-- 5–6.9: M = 2–3.
-- ≤ 4.9: M ≥ 4.
-- ≤ 3: section absent, or "requires OpenShift AI" with no item rows.
-A bare `oc` or `helm` entry counts as two bare entries (the template
-names these tools explicitly).
+Check the software list against the documented install and runtime path.
+Include only prerequisites users supply. Scope additions to their profile.
+- 9–10: all essential items present, with no unrelated tools or components.
+- 7–8.9: one missing or unnecessary item.
+- 4–6.9: several omissions or a general software inventory.
+- ≤ 3: section absent.
 
 ### T15 — Version discipline: floors and ceilings as stated · REQUIRED
-Where the README states version bounds, they are well-formed: ranges
-kept as ranges (e.g. "3.12–3.13", not loosened to "3.12+"), mode-scoped
-floors labeled with their mode (e.g. "Production mode: OpenShift 4.17+"),
-no loosening of a "tested with" pin. Label installed versions as observed.
-Use TODO placeholders when neither live nor stated values are available.
-- 10: all stated bounds well-formed and scoped (a fully TODO'd list with
-  no stated bounds also scores 10 — nothing stated, nothing mis-stated).
-- 7–8.9: one loose or unscoped bound.
-- 4–6.9: several loosened/unscoped bounds.
-- 0: no version bounds stated anywhere (if T14 scored ≥ 7, this cannot
-  be 0 — rescore).
+Trace each version to a required constraint. Check for omitted bounds.
+Remove review environment descriptions even when labeled as examples.
+- 10: required ranges, floors, ceilings and pins preserved per profile.
+  Unconstrained prerequisites need only a name.
+- 7–8.9: one missing, unsupported or unscoped constraint.
+- 4–6.9: several errors or an inventory of tested or installed versions.
 
 ### T16 — Required user permissions · REQUIRED
 A "Required user permissions" subsection. Prefers regular user /
@@ -188,17 +172,18 @@ namespace admin; cluster-admin only with an explanation of why.
 ## Deploy
 
 ### T17 — Prerequisites · REQUIRED
-A prerequisites block: platform/cluster access, CLI tools with
-versions, authentication/credentials, network access requirements.
+Explain required platform access, tools, credentials and connectivity.
+Refer to Requirements for applicable version constraints.
 - 10: all four covered.
 - 7–8.9: three covered.
 - 4–6.9: one or two only.
 - ≤ 3: absent.
 
 ### T18 — Installation steps: numbered and copy-pasteable · REQUIRED
-Numbered, copy-pasteable steps, each with a short explanation — not a
-bare wall of commands and not prose without commands.
-- 10: numbered steps + commands + per-step explanation.
+Follow the instructions as a new user on a different machine and cluster.
+Check that each input is defined before use and that validation and
+cleanup target the reader's project. Flag references to the original run.
+- 10: portable numbered steps with commands and per-step explanations.
 - 7–8.9: steps present, explanation sparse.
 - 4–6.9: commands present but unstructured/unexplained.
 - ≤ 3: no real installation instructions.

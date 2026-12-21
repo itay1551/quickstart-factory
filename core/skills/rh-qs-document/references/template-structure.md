@@ -158,41 +158,37 @@ Three-part structure, in this order:
 
 ## Requirements
 
-- **Minimum hardware requirements** — REQUIRED. Start with the whole-stack
-  deployment baseline or a stated or tested minimum:
-  - One line per category: CPU (cores), memory (GiB), storage (GiB), GPU
-    (exact model — or "optional" + the condition that triggers it).
-  - Scope the numbers to the deployment profile. Label observed pod
-    requests and PVC sizes as a baseline, include transient workflow
-    requests when available, and keep the storage class.
+- **Minimum hardware requirements** — REQUIRED. Tell new users what to
+  reserve for the whole profile. Omit the deployment history and cluster
+  identifiers.
+  - List CPU cores, memory and storage in GiB, and GPU count and type
+    per category. Include required storage capabilities.
+  - Round calculated totals up to whole cores and GiB and label them
+    as estimates. Preserve stated or tested minimums exactly.
   - If the quickstart self-hosts a model, list its resource requirements
     separately; an external model endpoint (MaaS) needs no GPU — mark
     GPU-dependent extras "optional" with their trigger.
   - Source each value from the live deployment or stated requirements.
     Use `TODO: <what to fill in>` only for unsupported values.
-- **Minimum software requirements** — REQUIRED. Only what the user MUST
-  have to run the install. Label installed versions as observed and
-  preserve stated floors, ranges, and pins verbatim. Use
-  `TODO: <version>` for unsupported values. Three groups:
-  1. **Red Hat platform**: OpenShift always; OpenShift AI when the solution
-     uses it; other operators only when the install depends on them (GPU
-     Operator, Serverless, AAP, …). Never "requires OpenShift AI" alone.
-  2. **External services and credentials** it can't run without: model
-     endpoint or hosted model, API tokens, licenses.
-  3. **Client tools the install invokes**: `oc`, `helm`, `make`, plus
-     `python` / `git` / `podman` / `jq` / `yq` / `uv` only when the
-     Makefile or scripts call them.
-  - Scope mode- or path-specific items to their mode (e.g. "Production:
-    OpenShift 4.17+"); common items once, per-path additions scoped.
-  - Omit dev conveniences and optional integrations (Slack, email, …).
+- **Minimum software requirements** — REQUIRED. List only what users must
+  provide to install and run the Quickstart. State common needs once and
+  label additions by profile.
+  - Include OpenShift, required platform features, external services and
+    credentials, and client tools the documented steps require.
+  - Give exact required bounds or pins. Leave unconstrained tools unversioned.
+  - Omit bundled dependencies, optional integrations, development tools,
+    and inventories of installed or tested versions.
 - **Required user permissions** — REQUIRED and clear. Prefer regular user /
   namespace admin; cluster-admin only if absolutely necessary, with an
   explanation why.
 
 ## Deploy
 
-- **Prerequisites** — access to platforms/clusters, CLI tools with version
-  requirements, authentication/credentials, network access requirements.
+Walk the reader through deploying on their own cluster. Explain what
+to do and how to recognize success. Omit the verification run's details.
+
+- **Prerequisites** — link to Requirements and explain how to obtain
+  the access, credentials and connectivity needed for this path.
 - **Installation** — numbered, copy-pasteable steps, each explained. If a
   model is involved, offer: **Option A** bring your own endpoint (MaaS) via
   `--set model.name/endpoint/api_key`; **Option B** default model deployed by

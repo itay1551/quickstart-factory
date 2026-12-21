@@ -74,25 +74,32 @@ Open the deployed storefront to try either journey. [Deployment](#deploy)
 
 ### Minimum hardware requirements
 
-The application footprint on an existing cluster is as follows.
+For the whole storefront with an external model endpoint, plan for the
+following estimated capacity on OpenShift.
 
 - CPU — 6–8 cores.
 - Memory — 16–20 GiB.
 - Storage — 150–200 GiB.
-- GPU for the model — the upstream test used one NVIDIA L40S. With an external model endpoint, the storefront has no GPU requirement.
+- GPU — none for an external endpoint. One example configuration for a self-hosted model uses one NVIDIA L40S.
 
 ### Minimum software requirements
 
-- Red Hat OpenShift AI 3.4+ with AI Pipelines and the Feast Operator managed. The reference was tested on OpenShift 4.22.6 and OpenShift AI 3.4.4 with Feast 0.62.0.
-- A reachable chat-completions endpoint, model name and API key for review summaries. The upstream in-cluster setup uses KServe.
-- The installer uses `oc` 4.17.0+ and Helm 3.x. The tested clients were `oc` 4.17.0 and Helm 3.17.2.
-- Git, Make and jq — TODO: confirm minimum client versions.
+- OpenShift with Red Hat OpenShift AI 3.4+, AI Pipelines and the managed Feast Operator.
+- A chat-completions endpoint, model name and API key for review summaries.
+- `oc` 4.17.0+, Helm 3.x, Git, Make and jq.
 
 ### Required user permissions
 
 Use namespace admin access in a dedicated OpenShift project to manage workloads, persistent volume claims, Feast resources and a pipeline server. The cluster must be able to pull images from Quay and the Red Hat registry.
 
 ## Deploy
+
+### Prerequisites
+
+Check the [requirements](#requirements). Ask your administrator for
+access to an OpenShift cluster and its API URL. Confirm that the cluster
+has network access to the required registries and your model endpoint.
+Run the commands in the same Bash session so your settings carry over.
 
 ### Install on OpenShift
 
@@ -142,10 +149,11 @@ From the same `helm/` directory, inspect deployment status and print the storefr
 
 ```bash
 make status NAMESPACE="$DEMO_NS"
+oc -n "$DEMO_NS" get pods
 oc -n "$DEMO_NS" get route product-recommender-system-frontend -o jsonpath='https://{.spec.host}{"\n"}'
 ```
 
-Open the address and follow [Usage](#usage). Check that search returns product cards and that a product with four reviews or more displays a generated summary.
+Wait until the storefront pods are ready. Open the address and follow [Usage](#usage). Check that search returns product cards and that a product with four reviews or more displays a generated summary.
 
 ### Delete
 

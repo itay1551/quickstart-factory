@@ -48,10 +48,6 @@ MODEL_DEPLOY_KEYS = [
 USAGE_SUBSECTION = re.compile(r"usage|tutorial|walkthrough|demo|troubleshoot|"
                               r"next steps|what you|see it|delete|uninstall|"
                               r"clean ?up|teardown|validat", re.I)
-NON_TOOL_HINTS = [
-    "access", "account", "credential", "subscription", "network",
-    "cluster with", "permission", "role", "login", "sign",
-]
 BUSINESS_WORDS = [
     "help", "team", "organization", "organisation", "business", "reduce",
     "accelerate", "improve", "faster", "efficiency", "productivity",
@@ -213,11 +209,8 @@ class Checker:
             "evidence": evidence, "rationale": rationale,
         })
 
-    # ---- applicability shared by T13/T19: does the DEPLOY path serve a model?
-    def model_in_deploy(self) -> tuple[bool, str]:
-        # Scope: the whole Deploy body minus usage/tutorial subsections
-        # (option-style install subsections must stay in scope) + hardware.
-        scopes = []
+    def install_body(self) -> str:
+        """Exclude usage, validation and cleanup from installation checks."""
         deploy = self.doc.find_section("deploy", "installation", "install", "quick start", "getting started")
         if deploy:
             idx = None
@@ -238,7 +231,11 @@ class Checker:
                         drop.update(range(i + 1, nxt))
                 body_lines = [ln for j, ln in enumerate(self.doc.lines[idx + 1:end], start=idx + 1)
                               if j not in drop]
-            scopes.append("\n".join(body_lines))
+            return "\n".join(body_lines)
+        return ""
+
+    def model_in_deploy(self) -> tuple[bool, str]:
+        scopes = [self.install_body()]
         hw = self.doc.find_section("hardware")
         if hw:
             scopes.append(hw[1])
@@ -623,73 +620,37 @@ class Checker:
         if not sw.strip():
             self.add("T14", "Minimum software requirements: present, complete, evidence-gated", "REQUIRED", True, 2.5, "No software requirements subsection.", "Absent → ≤3 band.")
             return
-        items = list_items(sw)
-        low = sw.lower()
-        versioned, todo, bare = 0, 0, 0
-        tool_items = []
-        for it in items:
-            if any(h in it.lower() for h in NON_TOOL_HINTS):
-                continue
-            if not re.search(r"[a-zA-Z]{2}", it):
-                continue
-            tool_items.append(it)
-            # count individual backticked tools inside the item (a single CLI
-            # line can bundle oc, helm, jq, aws... — each counts separately)
-            tokens = re.findall(r"`([A-Za-z][\w.-]{1,20})`", it)
-            if len(tokens) >= 2:
-                for tok in tokens:
-                    pos = it.find(f"`{tok}`")
-                    window = it[pos:pos + len(tok) + 30]
-                    if re.search(rf"\d+\.\d+|v\d+\b|≥\s*\d+|>=\s*\d+", window):
-                        versioned += 1
-                    elif "todo" in window.lower():
-                        todo += 1
-                    else:
-                        bare += 1
-            elif "todo" in it.lower():
-                todo += 1
-            elif re.search(r"\d+\.\d+|v\d+\b|\d+\.\d+\.\d+", it):
-                versioned += 1
-            else:
-                bare += 1
-        # core items the template names explicitly must be listed at all
-        core = {
-            "OpenShift": "openshift" in low,
-            "OpenShift AI": "openshift ai" in low,
-            "oc": bool(re.search(r"\boc\b", low)),
-            "helm": "helm" in low,
-        }
-        core_missing = [k for k, v in core.items() if not v]
-        if not tool_items:
-            score = 6
-        elif bare == 0:
-            score = 9.5 if not core_missing else 8
-        elif bare == 1:
-            score = 8
-        elif bare <= 3:
-            score = 6
-        else:
-            score = 4.5
-        ev = (f"software-requirements list: {versioned} versioned, {todo} TODO, {bare} bare "
-              f"(of {len(tool_items)} entries, backticked tools counted individually); "
-              f"core items missing: {core_missing or 'none'}")
-        self.add("T14", "Minimum software requirements: present, complete, evidence-gated", "REQUIRED", True, score, ev,
-                 "Every entry version-pinned or TODO'd; core items present." if score >= 9 else f"{bare} bare names — banded by mechanical count.")
+        # Only direct invocations are visible here. The grounding pass
+        # checks transitive dependencies and profile-specific requirements.
+        commands = set(re.findall(r"(?m)^[ \t]*(?:\$ )?(oc|helm|make|kubectl)\s+",
+                                  self.install_body()))
+        required = {"OpenShift", *commands}
+        missing = sorted(name for name in required
+                         if not re.search(rf"\b{name}\b", sw, re.I))
+        score = 9.5 if not missing else 8 if len(missing) == 1 else 6
+        if not list_items(sw):
+            score = min(score, 6)
+        self.add("T14", "Minimum software requirements: present, complete, evidence-gated",
+                 "REQUIRED", True, score, f"Missing visible prerequisites: {missing or 'none'}",
+                 "Check remaining prerequisites against the install and runtime path.")
 
     def t15(self):
         sw = self._sw_body()
         if not sw.strip():
             self.add("T15", "Version discipline: floors and ceilings as stated", "REQUIRED", True, 6, "No software requirements to check.", "No stated bounds.")
             return
-        versioned = len(re.findall(r"\d+\.\d+", sw))
-        todo_n = len(re.findall(r"todo", sw, re.I))
-        tested = bool(re.search(r"tested with", sw, re.I))
-        # TODO placeholders are correct treatment for unstated values —
-        # nothing stated, nothing mis-stated
-        score = 10 if (versioned >= 1 or todo_n >= 1) else (8 if tested else 6)
-        ev = f"{versioned} version bounds, {todo_n} TODO entries in software requirements; 'tested with' pin: {tested}"
-        self.add("T15", "Version discipline: floors and ceilings as stated", "REQUIRED", True, score, ev,
-                 "Bounds well-formed and scoped (TODO'd entries acceptable)." if score >= 9 else "Few or no stated bounds.")
+        # Review-environment descriptions can span lines and name any tool.
+        context = r"(?:workstation|machine|host|runner|environment|cluster|system)"
+        inventory = re.findall(
+            rf"\b(?:tested (?:with|on|clients?)|(?:observed|reference) versions?|installed versions|"
+            rf"(?:review|verification)\s+{context}|"
+            rf"(?:was|were)\s+(?:available|installed|present|used)\s+(?:on|in|during)|"
+            rf"{context}\s+(?:has|had|ran|was running)\b[^.\n]*\d+\.\d+|"
+            rf"TODO[^.]*?version)\b", " ".join(sw.split()), re.I)
+        score = 6 if inventory else 10
+        self.add("T15", "Version discipline: floors and ceilings as stated", "REQUIRED", True,
+                 score, f"Version inventory or placeholders: {inventory or 'none'}",
+                 "Check stated constraints against the evidence. Unconstrained tools need no version.")
 
     def t16(self):
         sec = self.doc.find_section("permission")
@@ -1181,10 +1142,9 @@ Total for the whole quickstart: TODO — verify on a cluster."""
 - OpenShift 4.14+
 - Helm 3.14
 - oc CLI 4.14""",
-    """- Red Hat OpenShift AI: TODO tested version
-- OpenShift: TODO minimum version
-- Helm: TODO tested version
-- oc CLI: TODO tested version""")
+    """- OpenShift
+- Helm
+- oc CLI""")
 
 
 def selftest():
@@ -1213,11 +1173,31 @@ def selftest():
         got = bs[tid]["score"]
         print(f"bad  {tid}: {got} (expect {expect})")
         ok &= got == expect
-    # TODO-template requirements score as high as fully valued ones
+    # Hardware TODOs and unversioned essential software are valid.
     for tid, expect in [("T11", 10), ("T12", 10), ("T14", 9.5), ("T15", 10)]:
         got = ts[tid]["score"]
         print(f"todo {tid}: {got} (expect {expect})")
         ok &= got == expect
+    for software, step, expected in [
+        ("- OpenShift", "Use the web console.", (9.5, 10)),
+        ("- OpenShift (tested with 4.18)", "Use the web console.", (9.5, 6)),
+        ("- OpenShift\n- Helm: TODO version", "helm install app .", (9.5, 6)),
+        ("- OpenShift\n- Git 2.56.1, GNU Make 4.4.1, and jq 1.8.1 were available on the\n"
+         "  review workstation. The install and verification commands use these tools.",
+         "make install", (9.5, 6)),
+        ("- OpenShift\n- The machine had Python 3.12.2.", "oc login", (8, 6)),
+        ("- OpenShift\n- Install Git, GNU Make and jq on your workstation.\n"
+         "- Python >=3.12 for seeding.", "make install", (9.5, 10)),
+        ("- OpenShift", "oc apply -f app.yaml", (8, 10)),
+    ]:
+        todo.write_text(f"## Requirements\n### Minimum software requirements\n{software}\n"
+                        f"## Deploy\n{step}\n")
+        checker = Checker(str(todo))
+        checker.t14()
+        checker.t15()
+        scores = tuple(r["score"] for r in checker.results)
+        print(f"{step} {scores} (expect {expected})")
+        ok &= scores == expected
     good.unlink()
     bad.unlink()
     todo.unlink()

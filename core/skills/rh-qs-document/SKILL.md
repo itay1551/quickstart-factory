@@ -83,7 +83,9 @@ default, and every search has an "if absent, try …" continuation.
    supported paths, and stated requirements. Always attempt a read-only
    Requirements check on the authorized deployment (§6). Use live
    evidence for the observed resource footprint and installed versions.
-   Keep those observations separate from stated or tested minimums.
+   Keep observations in the evidence. In README Requirements, list only
+   resources, software and version constraints users need to install and
+   run the selected profile. Omit versions where no constraint applies.
    Preserve pins, ranges, ceilings, and path scope. When live evidence
    is unavailable, record the reason, use stated values where available,
    and mark missing values `TODO: <what to fill in>`. *(Extract, Verify)*
@@ -133,8 +135,10 @@ default, and every search has an "if absent, try …" continuation.
    visible call-outs, not buried clauses. Grep the docs for limitation
    / known-issue / do-not-mix / migration markers and surface each
    customer-visible hit. *(Extract, Draft)*
-6. **Deploy is copy-pasteable.** The repo's real commands in fenced
-   blocks, starting from `oc login` and cloning the repo. Each external
+6. **Guide a first-time installer.** Address the reader directly from
+   login and clone through validation and cleanup. Use live checks to
+   verify the steps. Keep machine details and run history in the deploy
+   report. Show the repo's commands in fenced blocks. Each external
    integration's prerequisites (license keys, service tokens, bootstrap
    commands) appear in the step that needs them — repeated in every
    step that needs them. A command lifted from the docs never keeps an
@@ -155,12 +159,12 @@ default, and every search has an "if absent, try …" continuation.
    the few knobs or limitations that change what the deploy does or the
    user can do, plus a link — a bare link is under-coverage; a full
    copy is bloat. *(Draft, Verify)*
-8. **Whole-stack hardware up front.** List CPU cores, memory and storage
-   in GiB, and GPU count/model for the observed profile. Sum effective
-   pod requests and distinct volume claims per §6. Include installed
-   dependencies and account for transient workloads. Label the result
-   as a deployment baseline. Use a minimum only when the repository
-   states one or verification establishes one. *(Extract, Verify)*
+8. **Whole-stack hardware up front.** Tell new users what to reserve
+   for each profile. Round aggregate requests up to whole CPU cores
+   and whole GiB of memory and storage (§6). Keep exact observations
+   and cluster details in the evidence. Present derived figures as
+   planning estimates. Only stated or tested minima qualify as such.
+   *(Extract, Draft, Verify)*
 9. **References mirror the repo.** Carry the external URLs the repo's
    own docs link — an equivalent-looking URL is still a substitution;
    never invent one. Every headline component named in the Solution
@@ -196,7 +200,7 @@ default, and every search has an "if absent, try …" continuation.
 | Optional post-deploy journeys are wired to dedicated commands or env vars | Fold each into the walkthrough step where it occurs, or a short labeled note when it sits outside the journey. Either way the coverage carries the enabling command(s), the journey's main elements from the repo doc's own structure (named metrics or knobs, gotchas, worked examples as trimmed code blocks), and what the user sees — a one-line mention, a features-list bullet, or a bare link is a defect; neither is a second walkthrough for a journey the main one already crosses. |
 | A troubleshooting guide exists | Link it from Deploy after validation and carry its top recovery paths. |
 | Several of the repo's own guides | Close with a consolidated Documentation table folded into References; repo-linked demo videos or blog posts supplement the Usage walkthrough, they never replace it. |
-| CI or version-check targets pin tool versions | Those pins are stated requirements, carried verbatim; list every client tool the install actually invokes, each with its repo-stated version or a `TODO: <version>`. |
+| CI or version-check targets pin tool versions | Include a pin only if the user’s install or runtime requires it. |
 
 ## Parallel work (when subagents are available)
 
