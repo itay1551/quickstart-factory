@@ -467,41 +467,17 @@ Grep the Makefile and scripts for `helm install|upgrade`, `oci://`,
 and `helm repo add` — charts installed only that way are real deployed
 components absent from the local `Chart.yaml`.
 
-**Turning the graph into steps.** One numbered step per node that
-changes cluster state or requires user input, in execution order:
-login+clone (the repo's stated clone URL) → set inputs (matching the
-repo's env convention) → install in dependency order → post-install
-initialization (bucket creation, minted credentials, demo data) →
-validate → point to Usage → delete. Render each step as the repo's own
-command — when the repo wraps helm in make, print the make invocation
-(the conditional `--set` logic is the supported interface); do not
-inline an expansion you will get wrong. Note interactive prompts in
-prose and show the repo's `.env` alternative. `VAR ?=` defaults are
-resolved, not shown as choices; `$(error ...)` guards and `[ -z ]`
-checks mark user-supplied inputs, which get an export step and are
-repeated at every step that consumes them. Hard prerequisites (guard
-fails without them) go in Prerequisites; commented-out optional
-overrides are configuration knobs, not prerequisites. When
-`.env.example` or base values default a mock integration ON, the
-numbered configure step writes the real-integration flags into its
-printed env/command — mocks never ride the numbered path — and every
-external-integration bootstrap target the repo ships (provisioning
-scripts, `*-bootstrap` targets) appears as a numbered prerequisite with
-its credential requirement. **Day-2 commands:** sweep the same `help`
-output for operational targets beyond install/uninstall (logs,
-restart, status helpers, port-forward); the customer-facing ones get a
-short one-line-each list in Deploy, beside validation or delete.
+**Turning the graph into steps.** Keep the full graph in the ledger.
+Print the shortest working sequence from the repository root. Prefer
+the public Make target, including routers like `make cluster/install`.
+Show manual steps only for work the target leaves to the user. Identify
+required files, prompt answers and defaults once before first use.
+Use the same namespace throughout. Never invent targets for an existing
+project. If a shortcut is broken, use the working command instead.
 
-**Optional post-deploy journeys.** A journey the repo's docs walk in a
-dedicated section or guide — evaluation harnesses, session-level
-observability, post-run audit/export, bring-your-own-data
-customization, console integration menus — is deploy content, not a
-Features bullet. Coverage is a labeled note or short subsection
-carrying: the enabling command(s) (make target, env vars) exactly as
-the repo prints them, the journey's main elements from the doc's own
-structure (named metrics or thresholds, its gotchas, its worked
-example as a trimmed code block), and what the user sees. A one-line
-mention plus a link is under-coverage; the full doc copied is bloat.
+**Optional work.** Label a bundled simulator as a demo. Link setup for
+real integrations, alternative profiles, maintenance and optional
+workflows. Keep prerequisites for the chosen path in Deploy.
 
 **Validation** — from what the repo ships, in priority: its own
 `status`/`verify`/`print-urls` target → the repo's own route-lookup
@@ -513,8 +489,8 @@ never write a plausible hostname → `NOTES.txt` → `helm test` only when
 command is a defect) → port-forward targets to reach a deployed service. State
 what success looks like.
 
-**Delete.** Read the removal targets end-to-end, scripts included.
-For generated projects, show `make uninstall` (preserves data) and
+**Delete.** Read the removal targets and scripts without running them.
+For new projects, show `make undeploy` (preserves data) and
 `make teardown` (confirmed full removal), including the scope and
 confirmation procedure. For existing projects describe actual behavior.
 Present the tiers the repo defines — default uninstall often preserves
@@ -524,34 +500,23 @@ data-loss consequence. Name the leftovers the recipe handles (PVCs,
 secrets, cluster-scoped RBAC, CRDs, extra namespaces) and any
 cluster-wide resource it deliberately keeps, with the removal command.
 
-**Option A/B (model paths).** Detect from the machinery, not prose:
-in-cluster serving when a chart deploys a serving component or values
-carry `model.*`/`hf_token`/GPU resources; external when the target
-accepts an `LLM_URL`/`OPENAI_*_ENDPOINT` plus token, or disables the
-in-cluster serving component when the URL is set. Three shapes exist across repos:
-external-only, either, or in-cluster-by-default — present every path
-the repo supports with the exact flags that select it; the command
-under each option must be the one that works for it. Never fabricate a
-second option a single-path repo does not have.
-
-**Multiple OpenShift paths** (profiles, topology, or model placement)
-enumerate from directories, overlays, and targets — one subsection per
-path with its own commands and values files; shared first steps stated
-once. Never average two paths or let the simplest stand in for the rest.
+**Profiles and models.** Trace the default through Make, chart values
+and overrides. Record every supported path in the ledger. Show the
+default in full and give only the changed command or a guide link for
+alternatives. State which model inputs and GPUs each needs. Never
+require a second option for a single-path project.
 
 **Cautions.** Grep docs, values comments, `.env.example`, and Makefile
 comments (not app source or prompts — noise) for:
 `limitation|known issue|do not (run|use|mix)|disabled by default|deprecated|migration|unauthenticated|demo (value|password)`.
-Each customer-visible hit becomes a call-out at the step where the
-user hits it: default-on mocks with their disabling flags, disabled
-routes with enabling flags, do-not-mix warnings, migration/upgrade
-order, data preserved across uninstall. Keep the repo's wording.
+Warn before the affected action. Link cautions for optional paths
+with those paths.
 
 **Gates.** Commands exist (target names verified); no unsubstituted
 `$PLACEHOLDER` without its export step; env loading matches the
 Makefile; vendored `charts/*.tgz` may be inspected but OCI/remote
-charts only via the repo's flags and overlays; every supported path
-present; every default named as a default.
+charts only via the repo's flags and overlays; check that no required
+setup is missing and no step repeats work the target performs.
 
 ## 8. Architecture diagram and solution stack
 

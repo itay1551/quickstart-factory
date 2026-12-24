@@ -179,45 +179,38 @@ Refer to Requirements for applicable version constraints.
 - 4–6.9: one or two only.
 - ≤ 3: absent.
 
-### T18 — Installation steps: numbered and copy-pasteable · REQUIRED
-Follow the instructions as a new user on a different machine and cluster.
-Check that each input is defined before use and that validation and
-cleanup target the reader's project. Flag references to the original run.
-- 10: portable numbered steps with commands and per-step explanations.
-- 7–8.9: steps present, explanation sparse.
-- 4–6.9: commands present but unstructured/unexplained.
-- ≤ 3: no real installation instructions.
+### T18 — Installation command · REQUIRED
+Follow the default path from a fresh checkout. Prefer one copyable root
+Make command with required inputs explained once. Accept the shortest
+working equivalent when Make is unavailable. Flag duplicate manual
+setup, unexplained inputs and verification-machine details.
+- 10: clear, portable instructions and a working entry point.
+- 7–8.9: commands present, explanation sparse.
+- 4–6.9: unexplained commands or unnecessary manual setup.
+- ≤ 3: no installation command.
 
-### T19 — Model options A/B · CONDITIONAL
-Applicability: IDENTICAL rule to T13 (deploy-path tiebreaker) — applies
-only when the DEPLOY path itself serves or configures a model
-(chart-deployed model/serving component, or a MaaS endpoint set at
-deploy time via `--set model.*` or an LLM API key consumed by the
-deployed application); tutorial/educational use of external LLM services
-with no deploy-time model decision → N/A.
-- 10: both paths offered — Option A bring-your-own endpoint (MaaS) via
-  `--set model.name/endpoint/api_key`-style values, Option B default
-  model deployed by the chart (GPU noted) — and the README says to test
-  model access before deploying when using MaaS.
-- 7–8.9: both paths offered, MaaS pre-test missing.
-- 4–6.9: only one path offered.
-- ≤ 3: neither offered despite a model being involved.
+### T19 — Model setup · CONDITIONAL
+Use the T13 deploy-path test. Check how the default path supplies the
+model. A single supported path suffices. Link alternatives when present.
+- 10: bundled model identified or external endpoint and required inputs explained.
+- 7–8.9: default clear, alternative setup unclear.
+- 4–6.9: path named but required inputs missing.
+- ≤ 3: no model setup despite a deploy-time model decision.
 
 ### T20 — Validating the deployment · REQUIRED
-A validation section: pod status checks, retrieving the route/URL,
-verifying functionality, `helm test` where available.
-- 10: all relevant checks with commands.
+Prefer a working verification target. Check how the reader reaches the
+application and what result shows it works.
+- 10: a short check with an expected result.
 - 7–8.9: most checks.
 - 4–6.9: minimal validation (route only).
 - ≤ 3: absent.
 
-### T21 — Delete / cleanup · REQUIRED
-Uninstall commands (`helm uninstall` or repo targets), optional project
-deletion, and manual cleanup of secrets/PVCs — the user can return to
-pre-deployment state.
-- 10: uninstall + PVC/secret cleanup covered.
-- 7–8.9: uninstall covered, cleanup partial.
-- 4–6.9: uninstall command only.
+### T21 — Removal · REQUIRED
+Prefer the matching Make command in the same project. Check data-loss
+warnings, retained resources and instructions for full removal.
+- 10: removal and residual cleanup covered.
+- 7–8.9: removal covered, cleanup partial.
+- 4–6.9: removal command only.
 - ≤ 3: absent.
 
 ## Structure and optional sections

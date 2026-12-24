@@ -125,28 +125,16 @@ default, and every search has an "if absent, try …" continuation.
    During the repository survey, identify images by filename and
    documentation text. Write generated assets only under the README's
    own directory tree. *(Draft)*
-4. **Cover the supported OpenShift deployment paths.** Document each
-   install profile and model-serving option. State GPU requirements per
-   option. *(Extract, Draft)*
-5. **Cautions live where the user acts.** Operational cautions the repo
-   states — components disabled by default (with the enabling flag),
-   demo credentials, unauthenticated surfaces, ownership and
-   upgrade/migration warnings, known limitations — appear in Deploy as
-   visible call-outs, not buried clauses. Grep the docs for limitation
-   / known-issue / do-not-mix / migration markers and surface each
-   customer-visible hit. *(Extract, Draft)*
-6. **Guide a first-time installer.** Address the reader directly from
-   login and clone through validation and cleanup. Use live checks to
-   verify the steps. Keep machine details and run history in the deploy
-   report. Show the repo's commands in fenced blocks. Each external
-   integration's prerequisites (license keys, service tokens, bootstrap
-   commands) appear in the step that needs them — repeated in every
-   step that needs them. A command lifted from the docs never keeps an
-   unsubstituted `$PLACEHOLDER`: supply the export step or rewrite as
-   "your own …". Verify claims against what actually runs — a doc's
-   summary or "e.g." list is examples, not shipped behavior; check the
-   chart templates, values, notebook, or script first. *(Extract,
-   Draft)*
+4. **Keep Deploy short.** Number the steps to clone, configure required
+   inputs, deploy and undeploy from the repository root. Give one quick
+   check and expected result. Put other commands last. *(Extract, Draft)*
+5. **Verify the shortcuts.** Trace targets to their recipes. Keep required
+   setup the target leaves to the user. Link detailed configuration,
+   alternative profiles and troubleshooting. Never invent a target or
+   expand steps Make handles. *(Extract, Verify)*
+6. **Warn before the action.** State exposure, credential handling, data
+   loss, retained resources and other relevant limitations where they
+   matter. Keep deployment history in the report. *(Draft)*
 7. **Right altitude.** The README is the overview, not the manual: deep
    material (per-component resource tables, configuration inventories,
    patch snippets, full file trees) is linked, not inlined. Count lines;
@@ -193,12 +181,10 @@ default, and every search has an "if absent, try …" continuation.
 |---|---|
 | Values overlays or install profiles | Read each; scope figures and defaults to the path that uses them, never flattening one overlay's default into a universal claim. |
 | Subcharts vendored as packaged archives (`*.tgz`) | Inspect their defaults (unpack or read with `tar`) before claiming a component sets no resource requests; quote repo-stated figures scoped to their path, TODO the values nobody states. |
-| A model is involved | Present every serving path per the template's Option A/B (external endpoint, no GPU; in-cluster serving, GPU), with exact GPU models for GPU-dependent components; the primary install command must work for the option it accompanies — parameterize model/endpoint values. |
-| Repo ships mocks or demo modes | The numbered steps configure real integrations: the exact flags that disable each mock and where each real token is created. A mock path, if shown, is clearly labeled a development/evaluation alternative — never the default happy path. |
+| A model is involved | State the default, required inputs and GPU needs. Summarize or link other supported options. |
+| Repo ships mocks or demo modes | Label sample data and simulated integrations. Point to the changes needed for real services. |
 | Runnable demo content or a UI surface exists (notebook, demo script, sample conversation, deployed screens) | It carries the headline. Usage walks the primary interaction end-to-end with the expected outcome, state reset, and one visibly different alternative based on the repo's material. The Survey interface class decides the surface. For a UI journey, reuse matching screenshots and capture missing states (`evidence-hunting.md` §5). A labeled `curl`/CLI transcript can supplement those screens. Sub-features appear as steps of the journey. |
-| A capability is documented in a dedicated guide | Summarize its main knobs, elements, and gotchas; a bare link is not enough. |
-| Optional post-deploy journeys are wired to dedicated commands or env vars | Fold each into the walkthrough step where it occurs, or a short labeled note when it sits outside the journey. Either way the coverage carries the enabling command(s), the journey's main elements from the repo doc's own structure (named metrics or knobs, gotchas, worked examples as trimmed code blocks), and what the user sees — a one-line mention, a features-list bullet, or a bare link is a defect; neither is a second walkthrough for a journey the main one already crosses. |
-| A troubleshooting guide exists | Link it from Deploy after validation and carry its top recovery paths. |
+| Dedicated guides, optional workflows or troubleshooting exist | Link the relevant guide with a short explanation of when to use it. Keep optional tasks out of the default installation. |
 | Several of the repo's own guides | Close with a consolidated Documentation table folded into References; repo-linked demo videos or blog posts supplement the Usage walkthrough, they never replace it. |
 | CI or version-check targets pin tool versions | Include a pin only if the user’s install or runtime requires it. |
 

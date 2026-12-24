@@ -184,22 +184,14 @@ Three-part structure, in this order:
 
 ## Deploy
 
-Walk the reader through deploying on their own cluster. Explain what
-to do and how to recognize success. Omit the verification run's details.
+Use short numbered headings for the default OpenShift path. Keep commands in the repository root.
 
-- **Prerequisites** — link to Requirements and explain how to obtain
-  the access, credentials and connectivity needed for this path.
-- **Installation** — numbered, copy-pasteable steps, each explained. If a
-  model is involved, offer: **Option A** bring your own endpoint (MaaS) via
-  `--set model.name/endpoint/api_key`; **Option B** default model deployed by
-  the chart (requires GPU). When using MaaS, test model access before
-  deploying.
-- **Validating the deployment** — check pod status, get the application
-  route/URL, verify functionality, `helm test` if available. Once the
-  deployment validates, walk the features in the Usage section.
-- **Delete** — `helm uninstall` / repo's uninstall targets, optional project
-  deletion, manual cleanup of secrets/PVCs. Users must be able to return to
-  pre-deployment state.
+1. **Clone** — show `git clone` and `cd` using the published URL. For a local project, start in its root. Mention login and project selection once.
+2. **Configure** — if the project ships `.env.example` and loads `.env`, show `cp .env.example .env` and the required keys with safe example values. For interactive setup, summarize the prompts instead. Skip this step if no inputs are needed.
+3. **Deploy** — show `make deploy` and one quick check with an expected result from Usage.
+4. **Undeploy** — show `make undeploy` separately. Say what remains and warn before data loss.
+
+Use the actual target names. If only a subdirectory has a Makefile, prefer `make -C` from the root when supported. List other useful commands briefly at the end. Link advanced setup and diagnostics.
 
 ## Repository structure
 

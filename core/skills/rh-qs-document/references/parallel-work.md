@@ -217,8 +217,8 @@ repo file.
 >    every command exists in the Makefile/script/chart that runs it; every
 >    URL appears byte-for-byte in a repo file.
 > 4. Review Deploy as if starting in a fresh shell on another cluster.
->    Flag inputs used before setup, assumptions about local state, and
->    verification details copied into instructions or expected results.
+>    Flag missing inputs, local assumptions, verification details, and
+>    manual steps already covered by a working root Make target.
 > 5. Write `<work-dir>/grounding-audit.md`, one line per checked claim:
 >    `README line | claim | SUPPORTED|UNSUPPORTED|AMBIGUOUS | source
 >    path:line you opened | exact fix`. For UNSUPPORTED, the fix is delete,

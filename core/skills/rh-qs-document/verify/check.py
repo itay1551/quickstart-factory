@@ -43,11 +43,12 @@ MODEL_DEPLOY_KEYS = [
     "modelmesh", "maas", "openai-compatible", "openai compatible",
     "inference endpoint", "deployed model", "serving runtime", "model runtime",
     "llm-d", "kserve", "default model", "hf_token", "inferenceservice",
+    "hosted model", "chat endpoint", "openai_api_endpoint", "openvino", "triton",
 ]
 # subsections under Deploy whose content is usage/tutorial, not deployment
-USAGE_SUBSECTION = re.compile(r"usage|tutorial|walkthrough|demo|troubleshoot|"
-                              r"next steps|what you|see it|delete|uninstall|"
-                              r"clean ?up|teardown|validat", re.I)
+USAGE_SUBSECTION = re.compile(r"usage|tutorial|walkthrough|^demo$|troubleshoot|"
+                              r"next steps|what you|see it|delete|uninstall|undeploy|remove|"
+                              r"clean ?up|teardown|validat|verif", re.I)
 BUSINESS_WORDS = [
     "help", "team", "organization", "organisation", "business", "reduce",
     "accelerate", "improve", "faster", "efficiency", "productivity",
@@ -685,45 +686,45 @@ class Checker:
                  "All four kinds covered." if score >= 9 else f"{n}/4 kinds covered.")
 
     def t18(self):
-        sec = self.doc.find_section("installation", "install", "deploy", "quick start")
-        if not sec:
-            self.add("T18", "Installation steps: numbered and copy-pasteable", "REQUIRED", True, 0, "No installation/deploy section.", "Absent.")
-            return
-        body = sec[1]
-        numbered = len(re.findall(r"^\s*\d+[.)]\s", body, re.M))
-        code = len(re.findall(r"```", body)) // 2
-        prose = len([p for p in re.split(r"\n\s*\n", body) if p.strip() and not re.match(r"^\s*(```|!\[|\d+[.)])", p)])
-        if numbered >= 3 and code >= 2 and prose >= 2:
+        body = self.install_body()
+        # Judge the user-facing command, independent of how many steps Make wraps.
+        parts = re.split(r"```[^\n]*\n(.*?)```", body, flags=re.S)
+        commands = "\n".join(parts[1::2])
+        prose = re.sub(r"(?m)^#+.*$", "", "\n".join(parts[::2])).strip()
+        install = re.search(
+            r"(?m)^[ \t]*(?:\$ )?(?:make[ \t]+.*\b(?:install|deploy|up)\b|"
+            r"helm (?:install|upgrade)\b|(?:oc|kubectl) apply\b|(?:bash |sh |\./)\S+)", commands)
+        other = re.search(r"(?m)^[ \t]*(?:make (?!help\b|status\b|verify\b|(?:\S+/)?un(?:install|deploy)\b)"
+                          r"|ansible-playbook |terraform apply\b)", commands)
+        if install and prose:
             score = 10
-        elif numbered >= 3 and code >= 1:
-            score = 8
-        elif code >= 1:
+        elif prose and other:
+            score = 8  # Custom entry points need a repository check.
+        elif commands.strip():
             score = 6
         else:
-            score = 3
-        ev = f"installation section: {numbered} numbered steps, {code} code blocks, {prose} explanation paragraphs"
-        self.add("T18", "Installation steps: numbered and copy-pasteable", "REQUIRED", True, score, ev,
-                 "Numbered steps + commands + explanations." if score >= 9 else "Commands present but structure/explanation sparse.")
+            score = 3 if body.strip() else 0
+        self.add("T18", "Installation: explained, copy-pasteable command", "REQUIRED", True, score,
+                 f"Recognized install command: {bool(install)}; instructions: {bool(prose)}",
+                 "Confirm the shortest working entry point and required inputs against the repository.")
 
     def t19(self):
         applicable, ev = self.model_in_deploy()
         if not applicable:
-            self.add("T19", "Model options A/B", "CONDITIONAL", False, None, ev,
+            self.add("T19", "Model setup", "CONDITIONAL", False, None, ev,
                      "Deploy path does not serve/configure a model — N/A per the deploy-path tiebreaker.")
             return
-        low = self.doc.text.lower()
-        opt_a = bool(re.search(r"--set model|model\.(name|endpoint|api)|bring.your.own|external (model|endpoint)|openai-compatible|maas", low))
-        opt_b = bool(re.search(r"default model|deploy(ed)? (by|with) the chart|chart.deploy|pre-?loaded model|in.cluster model", low))
-        pretest = bool(re.search(r"(test|verify).{0,60}(model|endpoint|connection).{0,40}(before|prior|first)|before deploying.{0,40}(test|verify)", low))
-        if opt_a and opt_b:
-            score = 10 if pretest else 8
-        elif opt_a or opt_b:
-            score = 5
+        low = self.install_body().lower()
+        external = bool(re.search(r"external (?:model|chat)|hosted model|endpoint|openai-compatible|maas", low))
+        bundled = bool(re.search(r"default model|in-cluster model|model serving|vllm|kserve|openvino|triton", low))
+        inputs = bool(re.search(r"token|api[ _-]?key|credential|model[ _-]?(?:name|id)|secret", low))
+        if external:
+            score = 10 if inputs else 6
         else:
-            score = 3
-        self.add("T19", "Model options A/B", "CONDITIONAL", True, score,
-                 ev + f"; option A (external endpoint): {opt_a}; option B (chart model): {opt_b}; pre-deploy test: {pretest}",
-                 "Both paths offered." if score >= 8 else "Only one model path offered.")
+            score = 10 if bundled else 3
+        self.add("T19", "Model setup", "CONDITIONAL", True, score,
+                 ev + f"; external: {external}; bundled: {bundled}; inputs: {inputs}",
+                 "Confirm supported paths and model inputs against the repository. A single path is sufficient.")
 
     def t20(self):
         sec = self.doc.find_section("validat", "verification", "verify")
@@ -735,9 +736,9 @@ class Checker:
             low = (deploy[1] if deploy else "").lower()
             scope = deploy[1] if deploy else ""
         checks = {
-            "pod status": bool(re.search(r"get pods|pod status|oc get pod", low)),
+            "readiness": bool(re.search(r"get pods|pod status|oc get pod|make (?:\S+/)?(?:status|verify)\b", low)),
             "route/URL": bool(re.search(r"route|url|endpoint", low)),
-            "functionality": bool(re.search(r"verify|check|test|curl|expected", low)),
+            "functionality": bool(re.search(r"check|test|curl|expected|should see", low)),
             "helm test": bool(re.search(r"helm test", low)),
         }
         n = sum(checks.values())
@@ -750,13 +751,13 @@ class Checker:
                  "All relevant checks with commands." if score >= 9 else "Minimal validation.")
 
     def t21(self):
-        sec = self.doc.find_section("delete", "uninstall", "cleanup", "clean up", "teardown")
+        sec = self.doc.find_section("delete", "uninstall", "undeploy", "remove", "cleanup", "clean up", "teardown")
         low = (sec[1] if sec else "").lower()
         if not sec:
             self.add("T21", "Delete / cleanup", "REQUIRED", True, 0, "No delete/uninstall section.", "Absent.")
             return
-        uninstall = bool(re.search(r"uninstall|make .*(clean|uninstall)|delete", low))
-        pvc = bool(re.search(r"\bpvc\b|persistentvolume|secret|namespace|project", low))
+        uninstall = bool(re.search(r"uninstall|undeploy|make .*(clean|remove|teardown)|delete", low))
+        pvc = bool(re.search(r"\bpvcs?\b|persistent ?volume|storage claims|secret|namespace|project|preserves? data", low))
         score = 10 if uninstall and pvc else (8 if uninstall else 4)
         ev = f"uninstall commands: {uninstall}; PVC/secret/project cleanup: {pvc}"
         self.add("T21", "Delete / cleanup", "REQUIRED", True, score, ev,
@@ -1197,6 +1198,25 @@ def selftest():
         checker.t15()
         scores = tuple(r["score"] for r in checker.results)
         print(f"{step} {scores} (expect {expected})")
+        ok &= scores == expected
+    # A single explained target is enough, even when it routes to a subdirectory.
+    for setup, command, removal, expected in [
+        ("Enter the hosted model endpoint, model ID and token when prompted.",
+         "make cluster/install", "make cluster/uninstall", (10, 10, 10, 10)),
+        ("The installer deploys the default model.",
+         "make deploy", "make undeploy", (10, 10, 10, 10)),
+        ("Install from the repository root.",
+         "helm install example ./chart", "helm uninstall example", (10, None, 10, 10)),
+        ("Use the hosted model.", "make help", "", (6, 6, 10, 4)),
+    ]:
+        todo.write_text(f"## Deploy\n### Install\n{setup}\n```bash\n{command}\n```\n"
+                        "### Verify\n```bash\nmake verify\n```\nCheck the URL for a sample result.\n"
+                        f"### Undeploy\nBack up storage claims first.\n```bash\n{removal}\n```\n")
+        checker = Checker(str(todo))
+        for check in (checker.t18, checker.t19, checker.t20, checker.t21):
+            check()
+        scores = tuple(r["score"] for r in checker.results)
+        print(f"{command} {scores} (expect {expected})")
         ok &= scores == expected
     good.unlink()
     bad.unlink()

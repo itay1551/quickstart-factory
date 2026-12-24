@@ -1,6 +1,6 @@
 # Worked README example
 
-This example uses the Product Recommender Quickstart at commit `2a2a656`. The screenshot paths below illustrate Markdown syntax. Replace them with real captures. This upstream example has a destructive uninstall. For generated projects, follow the removal guidance in [evidence hunting](evidence-hunting.md). In a generated README, link the project's own diagram and screenshots relative to its root. The template defines the required sections. [Source checkout](https://github.com/rh-ai-quickstart/product-recommender-system/tree/2a2a656f34b7c81ef632f4f6ce1864e21cd113e0) · [README template](template-structure.md)
+This example models a new Quickstart based on [Product Recommender](https://github.com/rh-ai-quickstart/product-recommender-system/tree/2a2a656f34b7c81ef632f4f6ce1864e21cd113e0). The clone URL, root Make targets, environment template and screenshot paths illustrate the [README template](template-structure.md). The upstream project has a different installer. Use the actual checkout's commands, configuration and images when writing a README.
 
 ---
 
@@ -94,89 +94,65 @@ Use namespace admin access in a dedicated OpenShift project to manage workloads,
 
 ## Deploy
 
-### Prerequisites
+### 1. Clone the repository
 
-Check the [requirements](#requirements). Ask your administrator for
-access to an OpenShift cluster and its API URL. Confirm that the cluster
-has network access to the required registries and your model endpoint.
-Run the commands in the same Bash session so your settings carry over.
-
-### Install on OpenShift
-
-1. Sign in and create an unused project for this demo. Cleanup deletes the entire project, and the application seeds accounts with publicly documented demo passwords.
-
-   ```bash
-   read -rp 'OpenShift API URL: ' OCP_API
-   oc login "$OCP_API"
-   read -rp 'New demo project name: ' DEMO_NS
-   oc new-project "$DEMO_NS"
-   git clone https://github.com/rh-ai-quickstart/product-recommender-system.git
-   cd product-recommender-system
-   git checkout 2a2a656f34b7c81ef632f4f6ce1864e21cd113e0
-   cd helm
-   ```
-
-2. Choose how to supply the model. With an external endpoint, obtain its base URL, model identifier and key from its operator. For an in-cluster model, deploy through OpenShift AI first, enable authenticated access and obtain its route and token. Verify the model connection with a sample chat request before installing the storefront. [Upstream model setup](https://github.com/rh-ai-quickstart/product-recommender-system/blob/2a2a656f34b7c81ef632f4f6ce1864e21cd113e0/README.md#rhoai-30-model-deployment-steps)
-
-3. Give the application the endpoint base URL without a trailing slash or `/v1`. The backend appends the chat-completions path. Create the `llama-api` Secret that the backend reads.
-
-   ```bash
-   read -rp 'Model base URL: ' MODEL_ENDPOINT
-   read -rp 'Model identifier: ' MODEL_NAME
-   read -rsp 'Model API key: ' MODEL_KEY
-   printf '\n'
-   printf '%s' "$MODEL_KEY" | oc -n "$DEMO_NS" create secret generic llama-api \
-     --from-file=SUMMARY_LLM_API_KEY=/dev/stdin --from-literal=LLM_API_KEY=''
-   unset MODEL_KEY
-   ```
-
-4. Choose credentials for this demo's object store and install the releases. The chart setting below selects the existing model Secret.
-
-   ```bash
-   read -rp 'New object-store username: ' STORE_USER
-   read -rsp 'New object-store password: ' STORE_PASSWORD
-   printf '\n'
-   make install NAMESPACE="$DEMO_NS" \
-     storage.accessKeyId="$STORE_USER" storage.secretAccessKey="$STORE_PASSWORD" \
-     MODEL_NAME="$MODEL_NAME" MODEL_ENDPOINT="$MODEL_ENDPOINT" \
-     EXTRA_HELM_ARGS='--set llm.secret.create=false'
-   unset STORE_PASSWORD
-   ```
-
-### Validate the deployment
-
-From the same `helm/` directory, inspect deployment status and print the storefront address.
+After `oc login`, select a network-restricted project with `oc project my-demo`. Demo accounts use public passwords. Replace `my-demo` and `YOUR-ORG` with your project and organization.
 
 ```bash
-make status NAMESPACE="$DEMO_NS"
-oc -n "$DEMO_NS" get pods
-oc -n "$DEMO_NS" get route product-recommender-system-frontend -o jsonpath='https://{.spec.host}{"\n"}'
+git clone https://github.com/YOUR-ORG/product-recommender.git
+cd product-recommender
 ```
 
-Wait until the storefront pods are ready. Open the address and follow [Usage](#usage). Check that search returns product cards and that a product with four reviews or more displays a generated summary.
-
-### Delete
-
-Verify that `DEMO_NS` names the disposable project. Uninstall removes its releases, data and the project itself.
+### 2. Configure environment variables
 
 ```bash
-make uninstall NAMESPACE="$DEMO_NS"
+cp .env.example .env
 ```
+
+Edit `.env` with your provider’s endpoint, API token and model ID. Keep this file private.
+
+```dotenv
+OPENAI_API_ENDPOINT=https://your-llm-host/v1
+OPENAI_API_TOKEN=your-api-key
+OPENAI_MODEL=your-model-id
+```
+
+### 3. Deploy
+
+```bash
+make deploy
+```
+
+Open the printed URL and [search for a product](#usage). You should see product cards.
+
+### 4. Undeploy
+
+Remove the app and keep its persistent data in the project.
+
+```bash
+make undeploy
+```
+
+### Other commands
+
+- `make verify` checks the running storefront and its services.
+- `make teardown` asks for confirmation before deleting **all Quickstart resources and data** in the project. Delete your local `.env` separately.
 
 ## Repository structure
 
 ```text
+├── Makefile                  Deploy, verify and remove the Quickstart
+├── .env.example              Model settings
 ├── frontend/                 Storefront, search and review dialog
 ├── backend/                  Recommendation and review APIs
 ├── recommendation-core/      Recommendation models and shared utilities
 ├── recommendation-training/  Training pipeline
-├── helm/                     Installation, status and removal
+├── deploy/helm/              OpenShift charts
 └── docs/images/              Search, training and inference diagrams
 ```
 
 ## References
 
-- [Deployment and removal guide](https://github.com/rh-ai-quickstart/product-recommender-system/blob/2a2a656f34b7c81ef632f4f6ce1864e21cd113e0/helm/README.md)
 - [Shopper accounts and recommendation paths](https://github.com/rh-ai-quickstart/product-recommender-system/blob/2a2a656f34b7c81ef632f4f6ce1864e21cd113e0/backend/README.md)
 - [Red Hat OpenShift AI documentation](https://docs.redhat.com/en/documentation/red_hat_openshift_ai_self-managed)
 - [Red Hat OpenShift Container Platform documentation](https://docs.redhat.com/en/documentation/openshift_container_platform)
